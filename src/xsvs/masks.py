@@ -9,20 +9,19 @@ from extra_geom import agipd_asic_seams
 
 from xsvs.agipd import NPIX, SHAPE
 
-#: Layouts a stored pixel mask may have; all flatten to the pixel order.
+#: Accepted pixel-mask layouts, each flattening to the pixel order.
 _MASK_SHAPES = (SHAPE, (SHAPE[0] * SHAPE[1], SHAPE[2]), (NPIX,))
 
 
 def static_mask(
     *, pixel_mask: str | Path | np.ndarray | None, asic_seams: bool = True
 ) -> np.ndarray:
-    """Pixels never to use, as a read-only boolean array over the flat pixel index.
+    """A read-only (NPIX,) bool mask of the pixels never to use.
 
-    The union of the ASIC seams and ``pixel_mask``. Corrected files do not flag the
-    double-width pixels at the ASIC edges, so the seams are added by default.
+    ``asic_seams`` adds the double-width ASIC-edge pixels, which proc does not flag.
 
-    :param pixel_mask: a ``.npy`` path or an array, non-zero = excluded, with
-        shape (16, 512, 128), (8192, 128) or (NPIX,); None for no pixel mask.
+    :param pixel_mask: a ``.npy`` path or an array, non-zero meaning excluded, of
+        shape (16, 512, 128), (8192, 128) or (NPIX,); or None.
     :raises ValueError: a pixel mask of another shape.
     """
     bad = np.zeros(NPIX, dtype=bool)

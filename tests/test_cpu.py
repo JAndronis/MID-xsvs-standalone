@@ -1,4 +1,4 @@
-"""Physical cores from the sysfs sibling lists, not from the affinity mask alone."""
+"""Physical cores from the sysfs sibling lists."""
 
 import os
 

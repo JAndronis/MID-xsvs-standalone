@@ -1,4 +1,4 @@
-"""Pixel q, and the rings of constant q that the photon statistics are taken over."""
+"""Pixel q and the rings of constant q."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import numpy as np
 
 from xsvs.agipd import NPIX
 
-#: h * c [keV nm] (CODATA), so that lambda [nm] = HC_KEV_NM / E [keV].
+#: h * c [keV nm] (CODATA); lambda [nm] = HC_KEV_NM / E [keV].
 HC_KEV_NM = 1.239841984
 
 
@@ -22,10 +22,8 @@ def q_map(
 ) -> np.ndarray:
     """Momentum transfer q [nm^-1] at each pixel centre, shape (16, 512, 128).
 
-    ``geometry`` is an ``extra_geom`` AGIPD-1M geometry. Positions come from its
-    ``get_pixel_positions()`` in metres, in the geometry's own frame, and
-    ``beam_xy_m`` is the beam (x, y) in that same frame. ``sdd_m`` is the
-    sample-to-detector distance to the geometry's z = 0 plane.
+    ``beam_xy_m`` is the beam (x, y) [m] in the ``extra_geom`` geometry's frame, and
+    ``sdd_m`` the sample's distance to its z = 0 plane.
 
     :raises ValueError: a distance or energy that is not positive.
     """
@@ -46,15 +44,11 @@ def q_map(
 def beam_from_fit2d(
     geometry, centre_x_px: float, centre_y_px: float
 ) -> tuple[float, float]:
-    """The beam (x, y) [m] in the geometry's frame for a Fit2D centre in pixels.
+    """The beam (x, y) [m] for :func:`q_map` from a Fit2D centre in pixels.
 
-    The centre is given in the frame of ``geometry.to_distortion_array()``, whose
-    origin is the corner of the assembled bounding box of the pixel corners (the
-    convention ``extra_speckle`` uses at MID), with pixel pitch ``geometry.pixel_size``.
-    The geometry's own frame is the one :func:`q_map` takes, so
-    ``q_map(geometry, ..., beam_xy_m=beam_from_fit2d(geometry, cx, cy))`` equals pyFAI's
-    q after ``set_pixel_corners(to_distortion_array())`` and
-    ``setFit2D(sdd_mm, cx, cy)``.
+    The centre is in the frame of ``geometry.to_distortion_array()``. With the result,
+    q_map equals pyFAI's q after ``set_pixel_corners(to_distortion_array())`` and
+    ``setFit2D``.
     """
     corners = geometry.to_distortion_array(allow_negative_xy=True)
     min_y, min_x = (float(v) for v in corners[..., 1:].reshape(-1, 2).min(axis=0))
@@ -84,14 +78,12 @@ def _sha256(array: np.ndarray, dtype: str) -> str:
 
 @dataclass(frozen=True, eq=False)
 class Rings:
-    """Rings of constant q: their edges, each pixel's ring, and how q was built.
+    """Rings of constant q, with each flat pixel's ring (-1 for none) and the q recipe.
 
-    A pixel belongs to ring r when ``lo <= q < hi``. ``labels`` holds ring numbers
-    over the flat pixel index, -1 for a pixel in no ring. ``exclude_nm`` are the q
-    windows no ring may touch, kept so the choice travels with the labels.
+    A pixel is in ring r when ``lo <= q < hi``.
 
-    :raises ValueError: on construction, for edges that are not ascending and
-        disjoint, a ring overlapping an exclusion window, or a ring without a pixel.
+    :raises ValueError: edges that are not ascending and disjoint, a ring that
+        overlaps an exclusion window, or a ring without a pixel.
     """
 
     edges_nm: np.ndarray

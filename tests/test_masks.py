@@ -1,4 +1,4 @@
-"""The static pixel mask: ASIC seams united with a stored pixel mask."""
+"""The static mask, ASIC seams united with a stored pixel mask."""
 
 import numpy as np
 import pytest

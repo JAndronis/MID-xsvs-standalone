@@ -1,4 +1,4 @@
-"""The EXtra-data boundary, against a real proc run written with known contents."""
+"""ProcReader against a real proc run with known contents."""
 
 import os
 import pickle

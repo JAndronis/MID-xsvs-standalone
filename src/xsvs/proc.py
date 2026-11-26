@@ -1,8 +1,6 @@
-"""The EXtra-data boundary: AGIPD-1M proc data in, plain arrays out.
+"""AGIPD-1M proc data as frame-major arrays; no other module reads EXtra-data.
 
-Nothing outside this module knows EXtra-data's layout, in which the module axis comes
-first. A reader holds only what names the run, so it pickles to spawned workers and
-opens the run on first use in each process.
+A reader pickles as the run's name and opens the run once per process.
 """
 
 from __future__ import annotations
@@ -17,16 +15,14 @@ from extra_data.components import AGIPD1M
 
 from xsvs.agipd import NPIX
 
-#: Trains with fewer AGIPD modules are not part of the detector's data.
+#: Trains with fewer modules are dropped.
 MIN_MODULES = 16
 
 
 def pin_threads() -> None:
-    """Make EXtra-data and OpenMP single-threaded in this process and its children.
+    """Make EXtra-data and OpenMP single-threaded here and in later child processes.
 
-    EXtra-data's threaded decompression is slower than one thread per process on
-    these files. Call it before a process pool exists: spawned workers inherit the
-    environment of the parent.
+    These files decompress faster one thread per process.
     """
     os.environ["EXTRA_NUM_THREADS"] = "1"
     os.environ["OMP_NUM_THREADS"] = "1"
@@ -34,11 +30,9 @@ def pin_threads() -> None:
 
 @dataclass(frozen=True, eq=False)
 class ProcPlan:
-    """The trains to read: ascending ids, their frame counts, and the request size.
+    """The trains to read, ascending, with their frame counts.
 
-    ``n_requested`` counts the distinct trains asked for, so the number that the
-    detector had no frames for, or too few modules for, is ``n_requested -
-    len(train_ids)`` when every id in ``train_ids`` was requested.
+    ``n_requested`` counts the distinct trains asked for, dropped ones included.
     """
 
     train_ids: np.ndarray
@@ -48,12 +42,11 @@ class ProcPlan:
 
 @dataclass(frozen=True, eq=False)
 class TrainRead:
-    """One train as read: frame-major arrays plus every identity the files carry.
+    """One train as read.
 
-    ``data`` and ``mask`` are (n_frames, NPIX) over the flat pixel index.
-    ``row_train_ids`` holds every module's own ``image.trainId`` rows, (modules,
-    n_frames), which are what says whether the rows belong to this train.
-    ``pulse_ids`` and ``cell_ids`` are (n_frames,).
+    ``data`` and ``mask`` are (n_frames, NPIX), ``pulse_ids`` and ``cell_ids``
+    (n_frames,). ``row_train_ids`` (modules, n_frames), each module's own
+    ``image.trainId`` rows, alone shows that the rows belong to this train.
     """
 
     data: np.ndarray
@@ -87,10 +80,7 @@ class ProcReader:
     detector_name: str | None
 
     def plan(self, trains=None) -> ProcPlan:
-        """The trains (default: the whole run) the detector has frames for.
-
-        The detector component drops trains with no frames or too few modules.
-        """
+        """The requested trains, default all, that have frames in every module."""
         dc, det = _open(self.proposal, self.run, self.detector_name)
         requested = np.unique(
             np.asarray(dc.train_ids if trains is None else trains, dtype=np.int64)

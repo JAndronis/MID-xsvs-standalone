@@ -5,18 +5,14 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-#: Linux CPU topology, where a core's hyperthread siblings are listed.
+#: Linux sysfs CPU topology.
 CPU_TOPOLOGY_ROOT = Path("/sys/devices/system/cpu")
 
 
 def physical_cores(root: Path = CPU_TOPOLOGY_ROOT) -> int | None:
-    """Physical cores available to this process, or None where they cannot be read.
+    """Physical cores in this process's affinity mask, or None where unknown.
 
-    Counts distinct hyperthread-sibling groups over the CPUs in the process's
-    affinity mask. ``os.sched_getaffinity`` alone counts hyperthreads, which would
-    silently double the worker count of a decompression-bound job.
-
-    :param root: the sysfs CPU topology root; tests point it at a fixture.
+    ``os.sched_getaffinity`` alone would count hyperthreads.
     """
     if not hasattr(os, "sched_getaffinity"):
         return None

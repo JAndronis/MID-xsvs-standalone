@@ -24,9 +24,8 @@ def _rows(dataset: h5py.Dataset, index: np.ndarray) -> np.ndarray:
 def read(path: str | Path, trains: Sequence[int] | None = None) -> xr.Dataset:
     """The ``OK`` frames of an extraction file, optionally only those of ``trains``.
 
-    ``shape`` is the ring pattern factor from the file's per-pixel totals, which
-    always cover every ``OK`` frame of the file, whatever ``trains`` selects. The
-    attributes are ``file``, ``proposal``, ``run``, ``k_max`` and ``labels_sha256``.
+    ``shape`` covers every ``OK`` frame whatever ``trains`` selects. Attributes are
+    ``file``, ``proposal``, ``run``, ``k_max`` and ``labels_sha256``.
     """
     path = Path(path)
     with h5py.File(path, "r") as f:

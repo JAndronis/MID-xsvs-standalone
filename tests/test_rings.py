@@ -1,4 +1,4 @@
-"""q maps and rings: q against pyFAI and Bragg's law, ring labels and invariants."""
+"""q maps against pyFAI and Bragg's law, and the ring invariants."""
 
 import hashlib
 
@@ -16,11 +16,7 @@ BEAMS = [(0.0, 0.0), (0.0123, -0.0087), (-0.02, 0.03)]
 
 
 def pyfai_q(geometry, beam_xy):
-    """pyFAI's pixel-centre q [nm^-1] for the beam at ``beam_xy`` in the geometry frame.
-
-    pyFAI measures poni1 along the detector's slow axis (y of the geometry) and
-    poni2 along its fast axis (x), so the beam (x, y) is (poni2, poni1).
-    """
+    """pyFAI's pixel-centre q [nm^-1]; pyFAI's poni1 runs along y and poni2 along x."""
     ai = AzimuthalIntegrator(
         dist=SDD,
         poni1=beam_xy[1],
@@ -33,7 +29,7 @@ def pyfai_q(geometry, beam_xy):
 
 @pytest.mark.parametrize("beam", BEAMS)
 def test_q_map_agrees_with_pyfai(geometry, beam):
-    """Largest difference measured here: 5.0e-8 nm^-1 (pyFAI 2026.9), for each beam."""
+    """The largest difference measured was 5.0e-8 nm^-1 (pyFAI 2026.9)."""
     ours = q_map(geometry, sdd_m=SDD, energy_kev=ENERGY, beam_xy_m=beam)
     assert ours.shape == SHAPE and ours.dtype == np.float64
     np.testing.assert_allclose(
@@ -42,12 +38,7 @@ def test_q_map_agrees_with_pyfai(geometry, beam):
 
 
 def pyfai_fit2d_q(geometry, centre_x, centre_y, sdd_m=SDD):
-    """pyFAI's q after the Fit2D construction used at MID.
-
-    The pixel corners are replaced by ``to_distortion_array()`` (origin at the corner
-    of the bounding box) and the centre is installed with ``setFit2D``; both steps
-    are needed, since ``to_pyfai_detector()`` puts its origin elsewhere.
-    """
+    """pyFAI's q with the corners of ``to_distortion_array()`` and a Fit2D centre."""
     detector = geometry.to_pyfai_detector()
     detector.set_pixel_corners(geometry.to_distortion_array())
     ai = AzimuthalIntegrator(detector=detector, wavelength=HC_KEV_NM / ENERGY * 1e-9)
@@ -59,7 +50,7 @@ def pyfai_fit2d_q(geometry, centre_x, centre_y, sdd_m=SDD):
     "centre", [(607.4598195630211, 672.076693118667), (100.5, 900.25), (0.0, 0.0)]
 )
 def test_beam_from_fit2d_reproduces_pyfais_setfit2d(geometry, centre):
-    """Largest difference measured here: 1.2e-7 nm^-1 (pyFAI 2026.9)."""
+    """The largest difference measured was 1.2e-7 nm^-1 (pyFAI 2026.9)."""
     beam = beam_from_fit2d(geometry, *centre)
     ours = q_map(geometry, sdd_m=SDD, energy_kev=ENERGY, beam_xy_m=beam)
     np.testing.assert_allclose(
@@ -71,7 +62,7 @@ def test_beam_from_fit2d_reproduces_pyfais_setfit2d(geometry, centre):
 
 
 def test_q_map_puts_pixels_on_braggs_law():
-    """Pixels placed at the radius where d-spacing d scatters read q = 2 pi / d."""
+    """Pixels at the Bragg radius of spacing d read q = 2 pi / d."""
     lam = HC_KEV_NM / ENERGY
     d = 4.0 + np.arange(16)[:, None, None] + np.zeros(SHAPE)  # nm, one per module
     two_theta = 2 * np.arcsin(lam / (2 * d))
@@ -113,7 +104,7 @@ def test_tile_rings_do_not_overlap_across_bands():
 
 
 def uniform_q(special):
-    """A q map of 9 nm^-1 everywhere but at the given leading pixels."""
+    """q = 9 nm^-1 except at the given leading pixels."""
     q = np.full(NPIX, 9.0)
     q[: len(special)] = special
     return q
@@ -158,8 +149,8 @@ def test_a_ring_that_overlaps_an_exclusion_window_is_refused():
 def test_a_ring_beside_an_exclusion_window_is_accepted():
     build([(0.45, 0.57)], [(0.57, 0.65)])  # touching below
     build([(0.65, 0.70)], [(0.57, 0.65)])  # touching above
-    build([(0.80, 0.85)], [(0.57, 0.65)])  # entirely above
-    build([(0.30, 0.35)], [(0.57, 0.65)])  # entirely below
+    build([(0.80, 0.85)], [(0.57, 0.65)])
+    build([(0.30, 0.35)], [(0.57, 0.65)])
     build([(0.30, 0.35)], [])
 
 

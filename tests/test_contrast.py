@@ -13,11 +13,9 @@ def run():
 
 
 def test_the_shape_factor_is_the_pixel_pattern_with_its_poisson_noise_removed():
-    """Against the true 1 + cv^2 of the pattern, on 300 frames of 8000 pixels per ring.
+    """The estimate recovers 1 + cv^2 = 1.03, which sum(c^2) / sum(c)^2 overshoots.
 
-    The plain sum(c^2) / sum(c)^2 reads high by about 1 / (frames * kbar) = 0.04, more
-    than the 0.03 it measures; subtracting c leaves only the estimate's own noise.
-    Over five seeds the corrected error is at most 0.0022 and the naive one 0.044.
+    Over five seeds the corrected error was at most 0.0022 and the naive one 0.044.
     """
     run = nb_run(np.random.default_rng(5), 300, beta=0.04)
     got = shape_factor(run.labels, 2, run.totals, run.valid)
@@ -32,16 +30,14 @@ def test_the_shape_factor_is_the_pixel_pattern_with_its_poisson_noise_removed():
 
 
 def test_the_shape_factor_weights_pixels_by_their_valid_frames_and_skips_unseen_ones():
-    # Hand arithmetic on four pixels of ring 0: c = (4, 2, 0, 6), v = (2, 2, 0, 3).
-    # sum (c^2 - c) / v = 12/2 + 2/2 + 30/3 = 17; sum v = 7; (sum c)^2 = 144.
-    # The v = 0 pixel carries no counts and must not divide by zero.
+    # In ring 0, sum (c^2 - c) / v = 12/2 + 2/2 + 30/3, sum v = 7, (sum c)^2 = 144.
     labels = np.array([0, 0, 0, 0, 1, -1], np.int16)
     counts = np.array([4, 2, 0, 6, 9, 9.0])
     valid = np.array([2, 2, 0, 3, 1, 1.0])
     got = shape_factor(labels, 3, counts, valid)
     assert got[0] == pytest.approx(17 * 7 / 144)
     assert got[1] == pytest.approx(72 * 1 / 81)
-    assert np.isnan(got[2])  # a ring that saw no photon has no pattern
+    assert np.isnan(got[2])
 
 
 def test_the_shape_factor_refuses_arrays_of_unequal_length():
@@ -77,7 +73,7 @@ def test_the_weighted_contrast_needs_a_shape():
 
 
 def hand_record():
-    """Four frames, two rings, with s1, s2 and n_valid chosen by hand."""
+    """Four frames of two rings, by hand."""
     return dict(
         trainId=[1, 1, 2, 2],
         n_valid=[[100, 50], [100, 50], [80, 0], [60, 40]],
@@ -109,7 +105,7 @@ def test_the_contrast_is_the_ratio_of_pooled_moments_and_the_expected_moment():
     assert float(got.kbar.sel(group="both")) == pytest.approx(s1.sum() / n.sum())
     assert float(got.kbar.sel(group="b")) == pytest.approx(12 / 140)
     assert float(got.n_frames.sel(group="both")) == 4
-    # unweighted: the shape is 1 whatever the dataset carries
+    # Unweighted, the shape is 1 whatever the dataset carries.
     plain = contrast(ds, weighted=False, groups={"both": [0, 1]})
     flat = np.where(n > 0, (s1**2 - s1) / np.where(n > 0, n, 1), 0.0)
     assert float(plain.beta[0]) == pytest.approx(s2.sum() / flat.sum() - 1)
@@ -122,7 +118,7 @@ def test_contrast_defaults_to_one_group_per_ring():
 
 
 def test_the_sigma_is_the_jackknife_over_contiguous_blocks_of_trains():
-    """Eight frames over four trains in two blocks: leave one block out, by hand."""
+    """Eight frames, four trains, two blocks, with the leave-one-out sigma by hand."""
     rec = dict(
         trainId=[7, 7, 8, 8, 9, 9, 10, 10],
         n_valid=np.full((8, 1), 100),
@@ -154,8 +150,7 @@ def test_the_sigma_is_the_jackknife_over_contiguous_blocks_of_trains():
 
 
 def test_the_contrast_sigma_is_the_scatter_of_independent_repeats():
-    """Twelve runs of 200 single-ring frames, their moments taken straight from the
-    counts; the jackknife sigma of each must match the scatter of beta between them."""
+    """Twelve runs of 200 single-ring frames, moments taken straight from the counts."""
     n_rep, n_frames, n_pix = 12, 200, 2000
     rng = np.random.default_rng(0)
     w = np.linspace(0.7, 1.3, n_pix)
@@ -177,7 +172,7 @@ def test_the_contrast_sigma_is_the_scatter_of_independent_repeats():
         c = contrast(ds, n_blocks=10)
         betas.append(float(c.beta[0]))
         sigmas.append(float(c.sigma[0]))
-    # twelve repeats know their scatter to about 20 %, ten blocks theirs to 25 %
+    # Twelve repeats know their scatter to about 20 %, ten blocks theirs to 25 %.
     assert np.std(betas, ddof=1) == pytest.approx(np.median(sigmas), rel=0.4)
     assert np.mean(betas) == pytest.approx(BETA, abs=3 * np.median(sigmas))
 
@@ -188,8 +183,7 @@ def test_the_shape_check_passes_speckle_and_flags_hot_pixels(run):
     assert (np.abs(clean.r3_z) < 4).all()
     np.testing.assert_allclose(clean.r2_expected, 1 + beta)
     np.testing.assert_allclose(clean.r3_expected, (1 + 2 * beta) / (1 + beta))
-    # 10-photon pixels never reach P(3) but inflate sum k(k-1): the moment contrast
-    # leaves the low orders behind, and the shape check says so, here from below
+    # 10-photon pixels inflate S2 and beta but never land in P1 to P3, so r3 reads low.
     hot = nb_run(np.random.default_rng(4), 600, hot=3).ds
     beta = contrast(hot).beta.values
     checks = nb_checks(hot, beta)
@@ -216,8 +210,8 @@ def test_the_shape_ratios_are_the_histogram_ratios():
 
 
 def test_the_shape_ratio_sigmas_are_the_scatter_of_independent_repeats():
-    """Each "ring" is one repeat of 10 000 negative-binomial pixels at kbar = 0.5,
-    where P2 and P3 weigh enough for a wrong sigma formula to show."""
+    """Each ring is a repeat. kbar = 0.5 makes P2 and P3 large enough to show a wrong
+    sigma."""
     rng = np.random.default_rng(0)
     n_rep, kbar = 300, 0.5
     counts = rng.negative_binomial(1 / BETA, 1 / (1 + kbar * BETA), (n_rep, 10_000))
@@ -229,7 +223,7 @@ def test_the_shape_ratio_sigmas_are_the_scatter_of_independent_repeats():
         max_k=counts.max(axis=1)[None], edges_nm=edges,
     )  # fmt: skip
     out = nb_checks(ds, np.full(n_rep, BETA))
-    # 300 repeats know their scatter to 4 %
+    # 300 repeats know their scatter to 4 %.
     assert float(out.r2.std() / out.r2_sigma.median()) == pytest.approx(1, abs=0.1)
     assert float(out.r3.std() / out.r3_sigma.median()) == pytest.approx(1, abs=0.1)
     assert float(out.r3.mean()) == pytest.approx((1 + 2 * BETA) / (1 + BETA), abs=0.025)

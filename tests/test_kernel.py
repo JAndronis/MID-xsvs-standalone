@@ -25,7 +25,7 @@ def test_frame_stats_equal_a_dense_count():
     n_rings, k_max = 5, 3
     counts = np.zeros(NPIX, np.int16)
     hits = rng.choice(NPIX, 20_000, replace=False)
-    counts[hits] = rng.integers(1, 9, hits.size)  # above k_max too: the overflow bin
+    counts[hits] = rng.integers(1, 9, hits.size)  # some above k_max
     labels = rng.integers(-1, n_rings, NPIX).astype(np.int16)
     bad = rng.random(NPIX) < 0.05
     ring_n, in_ring = ring_counts(labels, n_rings)
@@ -33,13 +33,13 @@ def test_frame_stats_equal_a_dense_count():
     want = dense(counts, bad, labels, n_rings, k_max)
     for name, value in zip(("n_valid", "hist", "s1", "s2", "max_k"), got, strict=True):
         np.testing.assert_array_equal(value, want[name], name)
-    assert (want["hist"][:, k_max + 1] > 0).all()  # the overflow bin was exercised
+    assert (want["hist"][:, k_max + 1] > 0).all()
     assert got[1].shape == (n_rings, k_max + 2)
 
 
 def test_ring_counts_follow_the_ring_count_not_the_highest_label():
     labels = np.array([0, 0, 1, -1, 1, 1], np.int16)
-    ring_n, in_ring = ring_counts(labels, 4)  # rings 2 and 3 hold no pixel
+    ring_n, in_ring = ring_counts(labels, 4)
     np.testing.assert_array_equal(ring_n, [2, 3, 0, 0])
     np.testing.assert_array_equal(in_ring, [1, 1, 1, 0, 1, 1])
 

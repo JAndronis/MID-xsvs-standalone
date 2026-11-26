@@ -1,4 +1,4 @@
-"""Synthetic inputs with a known answer, shared by the test modules."""
+"""Synthetic inputs with a known answer."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ BETA, KBAR, N_PIX, K_MAX = 0.04, 0.08, 8000, 15
 
 
 class PixelsAt:
-    """A stand-in geometry that returns the given pixel-centre positions."""
+    """A stand-in geometry with the given pixel-centre positions."""
 
     def __init__(self, positions):
         self.positions = positions
@@ -31,16 +31,9 @@ class PixelsAt:
 
 
 def nb_run(rng, n_frames, n_rings=2, beta=BETA, kbar=KBAR, hot=0, n_pix=N_PIX):
-    """Frame records of gamma-Poisson pixels with a known contrast.
+    """Frame records of negative-binomial pixels with contrast ``beta``.
 
-    Pixel p of a ring has mean kbar * w_p, with w running from 0.7 to 1.3. Its
-    intensity is Gamma(1 / beta) around that mean, so its counts are negative
-    binomial with contrast beta. ``hot`` pixels per frame hold 10 photons whatever
-    the intensity. The dataset carries the shape factor measured from the frames'
-    own per-pixel totals.
-
-    :returns: a namespace with ``ds``, ``labels``, ``w``, ``totals``, ``valid``
-        and ``true_shape`` (mean(w**2) / mean(w)**2, the ring's 1 + cv**2).
+    ``hot`` random pixels per frame hold 10 photons.
     """
     w = np.tile(np.linspace(0.7, 1.3, n_pix), n_rings)
     labels = np.repeat(np.arange(n_rings), n_pix).astype(np.int16)
@@ -84,17 +77,10 @@ def nb_run(rng, n_frames, n_rings=2, beta=BETA, kbar=KBAR, hot=0, n_pix=N_PIX):
 
 @dataclass(frozen=True)
 class FakeReader:
-    """A picklable stand-in for ``xsvs.ProcReader`` with deterministic frames.
+    """A picklable ``xsvs.ProcReader`` stand-in, its frames set by seed and train id.
 
-    Frame values come from ``seed`` and the train id alone, so a parent and a spawned
-    worker see the same frames. Photon counts are Poisson; ``image.mask`` has bit 0 on
-    about 2 % of the pixels and bit 5 on another 2 %. The injections are the faults a
-    read can carry: ``wrong_label_train`` has one module's ``image.trainId`` rows
-    naming another train, ``negative_frame`` is a ``(train, frame)`` holding a negative
-    count, ``fail_train`` makes the read raise, ``short`` is a ``(train, array)`` whose
-    named array (``data``, ``mask``, ``pulse_ids`` or ``cell_ids``) has one frame too
-    few, ``dtype`` is the proc dtype. A train with a label fault also has mask bit 9
-    set on one pixel, so that a worker that reads its mask shows it.
+    A label fault (``wrong_label_train`` or ``short``) also sets mask bit 9 on one
+    pixel, which ``bits_present`` must not show.
     """
 
     train_ids: tuple[int, ...]
@@ -128,7 +114,7 @@ class FakeReader:
         n = self.n_frames[self.train_ids.index(train_id)]
         rng = np.random.default_rng([self.seed, int(train_id)])
         data = rng.poisson(0.05, (n, NPIX)).astype(self.dtype)
-        data[:, ::997] += 3  # a fixed set of bright pixels, so high k occur
+        data[:, ::997] += 3  # bright pixels, so high k occur
         mask = (rng.random((n, NPIX)) < 0.02).astype(np.uint32)
         mask |= (rng.random((n, NPIX)) < 0.02).astype(np.uint32) << 5
         if self.negative_frame is not None and self.negative_frame[0] == train_id:
@@ -155,7 +141,7 @@ class FakeReader:
 
 
 def block_rings():
-    """Three rings over index ranges of the detector, with an excluded window."""
+    """Three rings over pixel index ranges, with an exclusion window."""
     labels = np.full(NPIX, -1, np.int16)
     labels[200_000:260_000] = 0
     labels[300_000:420_000] = 1
@@ -169,10 +155,9 @@ def static_bad_mask(seed=5):
 
 
 def dense_extraction(reader, rings, static_bad, *, mask_bits, k_max):
-    """Per-frame statistics and per-pixel totals counted densely from the frames.
+    """Per-frame statistics and per-pixel totals, counted densely.
 
-    The statuses come from the injections the reader was built with, not from what
-    the reader returns, so a worker that mislabels a frame disagrees with this.
+    Statuses come from the reader's injected faults, not from its reads.
     """
     n_rings = rings.n_rings
     labels = rings.labels

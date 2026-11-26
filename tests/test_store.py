@@ -1,4 +1,4 @@
-"""Reading an extraction file back: OK frames, train filter, the pattern factor."""
+"""Reading an extraction file back."""
 
 import numpy as np
 import pytest

@@ -1,4 +1,4 @@
-"""Extraction against a dense count: rows, statuses, totals, boundaries, output."""
+"""Extraction against a dense count, and its failure modes."""
 
 import importlib
 import json

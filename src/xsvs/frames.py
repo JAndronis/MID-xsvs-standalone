@@ -1,4 +1,4 @@
-"""The per-frame record: what one extracted frame contributes per ring."""
+"""The per-frame record of photon statistics per ring."""
 
 from __future__ import annotations
 
@@ -9,11 +9,11 @@ import xarray as xr
 
 
 class FrameStatus(IntEnum):
-    """Why a frame has, or has not, a record. Only ``OK`` frames carry statistics."""
+    """A frame's status. Only ``OK`` frames carry statistics."""
 
     OK = 0
-    #: The train's frame count or any module's own ``image.trainId`` rows disagree
-    #: with the plan; none of the train's frames are used.
+    #: The train's frame count or a module's ``image.trainId`` rows disagree with the
+    #: plan; the whole train is dropped.
     LABEL_MISMATCH = 1
     #: The frame holds a negative count.
     DATA_CHECK_FAILED = 2
@@ -39,13 +39,11 @@ def frames_dataset(
 ) -> xr.Dataset:
     """Frame records as a Dataset over (frame, ring[, k]).
 
-    ``n_valid`` and ``max_k`` are (frame, ring), ``hist`` (frame, ring, k) with the
-    last bin holding the counts beyond it, ``s1`` and ``s2`` the exact sums
-    sum k and sum k(k - 1), ``edges_nm`` (ring, 2) in nm^-1. ``shape`` (ring) is the
-    ring's pattern factor from :func:`xsvs.shape_factor`, needed for the weighted
-    contrast. ``trainId``, ``pulseId`` and ``cellId`` label the frames.
+    ``hist`` is (frame, ring, k) with overflow in its last bin, ``edges_nm`` (ring, 2)
+    [nm^-1] and the other statistics (frame, ring). ``shape`` (ring) comes from
+    :func:`xsvs.shape_factor`.
 
-    :raises ValueError: arrays whose lengths disagree.
+    :raises ValueError: arrays whose shapes disagree.
     """
     n_valid = np.asarray(n_valid, dtype=np.int64)
     hist = np.asarray(hist, dtype=np.int64)

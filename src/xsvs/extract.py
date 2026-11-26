@@ -1,39 +1,33 @@
 """Extract per-frame photon statistics of one run into one HDF5 file.
 
-Workers read whole trains and return, per block of trains, the frame records and the
-per-pixel partial totals over the ring pixels. The parent is the only writer. The
-file is written beside ``out`` under a temporary name and renamed over it when
-complete, so ``out`` is either absent, the previous file, or a finished one.
+``out`` changes only when the finished file is renamed onto it.
 
-File layout (root attribute ``xsvs_file_version = 1``):
-
-``/frames``, one row per frame in plan order (trains ascending, then the reader's
-frame order), R rings::
+``/frames``, one row per frame (n), trains ascending, then the reader's frame order,
+over R rings::
 
     trainId u8, pulseId u8, cellId u2, status u1          (n,)
     n_valid u4, s1 u4, s2 u4, max_k u2                    (n, R)
     hist u4                                               (n, R, k_max + 2)
 
-``status`` is a :class:`xsvs.FrameStatus`. A row that is not ``OK`` holds zeros in the
-statistics, and in ``pulseId`` and ``cellId`` when the train was ``LABEL_MISMATCH``.
-``hist`` counts more than ``k_max`` photons in its last bin.
+Rows not ``OK`` (:class:`xsvs.FrameStatus`) hold zero statistics, and zero ``pulseId``
+and ``cellId`` after ``LABEL_MISMATCH``. The last ``hist`` bin counts more than
+``k_max`` photons.
 
-``/pixels``, over the flat pixel index, zero outside the rings and summed over the
-``OK`` frames only::
+``/pixels``, per flat pixel, summed over ``OK`` frames, zero outside the rings::
 
-    counts u8       photons in the frames in which the pixel was not bad
+    counts u8       photons while the pixel was not bad
     valid_frames u4 frames in which the pixel was not bad (static mask included)
 
-Both cover the same frames, so counts / valid_frames is the pixel's mean count. A
-flagged pixel can still hold photons, and adding them would raise that mean.
+``counts / valid_frames`` is the pixel's mean count.
 
 ``/rings``: ``edges_nm`` (R, 2), ``labels`` i2 (NPIX,), ``exclude_nm`` (W, 2);
 attributes ``labels_sha256``, ``recipe`` (JSON) and ``k_max``. ``/static_bad``: bool
 (NPIX,).
 
-Root attributes: proposal, run, detector_name, mask_bits, bits_present,
-n_trains_requested, n_trains_read, n_frames, status_counts (JSON), versions (JSON),
-host, n_workers, wall_seconds, written_utc, provenance (JSON, the caller's).
+Root attributes: xsvs_file_version (1), proposal, run, detector_name, mask_bits,
+bits_present, n_trains_requested, n_trains_read, n_frames, status_counts (JSON),
+versions (JSON), host, n_workers, wall_seconds, written_utc, provenance (JSON, the
+caller's).
 """
 
 from __future__ import annotations
@@ -61,9 +55,7 @@ from xsvs.kernel import frame_stats, ring_counts
 from xsvs.proc import ProcReader, pin_threads
 from xsvs.rings import Rings
 
-#: Trains per block. A block takes seconds of reading, so the cost of returning its
-#: ring-pixel partials (a few MB) is negligible, and a run of thousands of trains
-#: still splits into many blocks per worker, which keeps the last block short.
+#: Trains per block; many blocks per worker keep the tail short.
 TRAINS_PER_BLOCK = 4
 
 FILE_VERSION = 1
@@ -107,7 +99,6 @@ def _init_worker(job: _Job) -> None:
 
 
 def _train_is_mismatched(read, train_id: int, expected: int) -> bool:
-    """True when the train's frames cannot be attributed to ``train_id`` as planned."""
     return bool(
         read.data.shape[0] != expected
         or read.mask.shape[0] != expected
@@ -235,20 +226,17 @@ def extract_from(
     overwrite: bool = False,
     provenance: dict | None = None,
 ) -> Path:
-    """Extract the frames of ``reader`` into ``out`` (layout in the module docstring).
+    """Extract ``reader``'s frames into ``out`` in the module's layout.
 
-    ``reader`` is a :class:`xsvs.ProcReader`, or any picklable object with its
-    interface and the attributes ``proposal``, ``run`` and ``detector_name``.
-    ``mask_bits`` selects the ``image.mask`` bits that make a pixel bad; the static
-    mask is always added. ``n_workers`` defaults to the physical cores.
+    ``reader`` is a :class:`xsvs.ProcReader` or a picklable object like it.
+    ``mask_bits`` picks the ``image.mask`` bits that make a pixel bad besides
+    ``static_bad``. ``n_workers`` defaults to the physical cores. Workers are
+    spawned, so a calling script needs an ``if __name__ == "__main__"`` guard or the
+    parent hangs.
 
-    Workers are spawned, so a script that calls this must guard its entry point with
-    ``if __name__ == "__main__"``; without it each worker re-runs the script, dies,
-    and the parent waits on it.
-
-    :raises TypeError: proc data that is not an integer dtype.
-    :raises ValueError: ``k_max`` below 3, a ``static_bad`` that is not bool (NPIX,),
-        or no train to read.
+    :raises TypeError: proc data of a non-integer dtype.
+    :raises ValueError: ``k_max`` below 3, ``static_bad`` not bool (NPIX,), or no
+        train to read.
     :raises FileExistsError: ``out`` exists and ``overwrite`` is false.
     """
     started = time.perf_counter()
@@ -388,7 +376,7 @@ def extract(
     overwrite: bool = False,
     provenance: dict | None = None,
 ) -> Path:
-    """Extract one proc run; the keywords are those of :func:`extract_from`."""
+    """Extract one proc run with the keywords of :func:`extract_from`."""
     return extract_from(
         ProcReader(proposal, run, detector_name),
         rings=rings,

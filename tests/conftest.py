@@ -1,4 +1,4 @@
-"""Shared fixtures: a synthetic AGIPD-1M geometry."""
+"""The shared synthetic AGIPD-1M geometry."""
 
 import pytest
 from extra_geom import AGIPD_1MGeometry

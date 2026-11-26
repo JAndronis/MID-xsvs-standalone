@@ -10,13 +10,13 @@ from extra_data.tests.mockdata import write_file
 from extra_data.tests.mockdata.detectors import AGIPDModule
 
 FIRST_TRAIN = 10000
-#: Cell ids are the frame index plus this, so that they differ from the pulse ids.
+#: Cell id minus frame index, so cell and pulse ids differ.
 CELL_OFFSET = 10
 SOURCE = "MID_DET_AGIPD1M-1/CORR/{}CH0"
 
 
 class CountsModule(AGIPDModule):
-    """A corrected AGIPD module whose image data is int16, like photon-counted proc."""
+    """A corrected AGIPD module with int16 image data, like photon-counted proc."""
 
     @property
     def image_keys(self):
@@ -39,9 +39,8 @@ def write_run(
 ):
     """Write ``root/proc/r{run:04d}`` and return ``root``.
 
-    Module ``drop_module`` lacks the last train. ``wrong_rows`` is ``(module, train
-    index)``: that module's own ``image.trainId`` rows of that train name the next
-    train.
+    Module ``drop_module`` lacks the last train. ``wrong_rows`` names a (module, train
+    index) whose ``image.trainId`` rows name the next train.
     """
     directory = Path(root) / "proc" / f"r{run:04d}"
     directory.mkdir(parents=True)
@@ -71,7 +70,7 @@ def write_run(
 
 
 def expected_frame(train, frame):
-    """The int16 counts of one frame over the flat pixel index, from ``value``."""
+    """One frame's counts over the flat pixel index."""
     plane = (np.arange(512)[:, None] + np.arange(128)) % 3
     return (
         np.stack([value(m, train, frame) + plane for m in range(16)])

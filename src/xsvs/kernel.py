@@ -4,9 +4,7 @@ import numpy as np
 
 
 def ring_counts(labels: np.ndarray, n_rings: int) -> tuple[np.ndarray, np.ndarray]:
-    """``(ring_n, in_ring)``: each ring's pixel count and the mask ``labels >= 0``.
-
-    The result has ``n_rings`` entries even when the highest rings hold no pixel.
+    """Each ring's pixel count over all ``n_rings``, empty or not, and ``labels >= 0``.
 
     :raises ValueError: a label at or above ``n_rings``.
     """
@@ -25,13 +23,11 @@ def frame_stats(
     in_ring: np.ndarray,
     k_max: int,
 ) -> tuple[np.ndarray, ...]:
-    """``(n_valid, hist, s1, s2, max_k)`` of one frame, from its nonzero pixels only.
+    """``(n_valid, hist, s1, s2, max_k)`` of one frame, per ring.
 
-    ``ring_n`` is each ring's pixel count and ``in_ring`` ``labels >= 0``, both
-    from :func:`ring_counts`. The zero bin is what is left of the valid pixels, so a
-    frame costs a pass over its nonzero pixels and over its bad pixels in rings.
-    ``hist`` has ``k_max + 2`` bins and counts more than ``k_max`` photons in the
-    last; ``s1`` = sum k and ``s2`` = sum k(k - 1) are exact whatever ``k_max`` is.
+    ``ring_n`` and ``in_ring`` come from :func:`ring_counts`. The last of the
+    ``k_max + 2`` bins counts more than ``k_max`` photons; ``s1`` = sum k and
+    ``s2`` = sum k(k - 1) are exact whatever ``k_max`` is.
     """
     n_rings = ring_n.size
     nz = np.flatnonzero(counts)

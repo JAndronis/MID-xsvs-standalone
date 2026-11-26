@@ -1,12 +1,7 @@
 """Single-frame speckle contrast from the per-frame ring sums, and shape checks.
 
-For a ring of valid pixels with a fixed mean-intensity pattern, the second
-factorial moment S2 = sum k(k - 1) of a frame with S1 = sum k photons is, at
-contrast beta = 0, (S1^2 - S1) * shape / n_valid. The ring's ``shape`` is the
-frame-weighted 1 + cv^2 of the pattern, and reading beta without it is high by that
-spread. The estimate is S2 / expected - 1, pooled by summing numerator and
-expectation over frames and rings, with its error from a jackknife over blocks of
-trains.
+beta = sum S2 / sum S2_0 - 1 over frames and rings, where S2_0 = (S1^2 - S1) *
+shape / n_valid is the S2 expected at beta = 0 and ``shape`` is the ring's 1 + cv^2.
 """
 
 from __future__ import annotations
@@ -16,7 +11,7 @@ from collections.abc import Callable
 import numpy as np
 import xarray as xr
 
-#: Blocks of trains the jackknife leaves out one at a time.
+#: Jackknife blocks of trains.
 N_BLOCKS = 50
 
 
@@ -28,15 +23,10 @@ def shape_factor(
 ) -> np.ndarray:
     """Per ring, the frame-weighted 1 + cv^2 of its mean-intensity pattern.
 
-    ``counts`` is each pixel's photon total over the extracted frames and
-    ``valid_frames`` the number of those frames in which it was valid (a statically
-    masked pixel has none). The estimate is
-    ``sum (c^2 - c) / v * sum v / (sum c)^2`` over the pixels with ``v > 0``;
-    subtracting ``c`` removes the Poisson noise of each pixel's own mean, which
-    otherwise biases the sum by about 1 / (frames * kbar). A ring with no photon
-    reads NaN.
+    ``counts`` is each pixel's photon total over its ``valid_frames``. Each pixel's
+    own Poisson noise is subtracted. A ring with no photon reads NaN.
 
-    :raises ValueError: arrays that do not all have the shape of ``labels``.
+    :raises ValueError: an array whose shape is not that of ``labels``.
     """
     counts = np.asarray(counts, dtype=np.float64)
     valid = np.asarray(valid_frames, dtype=np.float64)
@@ -60,11 +50,10 @@ def block_jackknife(
     *terms: np.ndarray,
     blocks: list[np.ndarray],
 ) -> tuple[np.ndarray, np.ndarray]:
-    """``statistic`` of the summed ``terms`` and its leave-one-block-out error.
+    """``statistic`` of the summed ``terms`` and its jackknife error over ``blocks``.
 
-    Each term is summed over its first axis (the rows), so ``statistic`` sees
-    totals. ``blocks`` holds the row indices of each block. With fewer than two
-    blocks the error is NaN, and it is NaN wherever the value is not finite.
+    ``blocks`` hold row indices. The error is NaN with fewer than two blocks or where
+    the value is not finite.
     """
     totals = [term.sum(0) for term in terms]
     value = statistic(*totals)
@@ -82,7 +71,7 @@ def block_jackknife(
 
 
 def _expected(ds: xr.Dataset, weighted: bool) -> np.ndarray:
-    """The S2 expected at beta = 0 per frame and ring: (S1^2 - S1) * shape / n_valid."""
+    """S2_0 per frame and ring."""
     s1 = ds.s1.values
     n = ds.n_valid.values.astype(np.float64)
     shape = 1.0
@@ -101,16 +90,12 @@ def contrast(
     groups: dict | None = None,
     n_blocks: int = N_BLOCKS,
 ) -> xr.Dataset:
-    """Contrast beta per ring, or per group of rings, over the frames in ``ds``.
+    """Contrast beta over the frames in ``ds``.
 
-    :param weighted: divide by the ring's ``shape``; False takes the pattern as
-        flat, which reads high by the spread of the ring's intensity.
-    :param groups: label -> ring indices to pool, summing numerators and
-        expectations; None for one group per ring.
-    :param n_blocks: blocks of consecutive trains for the jackknife, at most one
-        per train.
-    :returns: a Dataset over ``group``: ``beta``, ``sigma``, ``kbar`` = sum S1 /
-        sum n_valid and ``n_frames``. ``attrs``: ``weighted``, ``n_blocks``.
+    :param weighted: use the ring's ``shape``; unweighted beta reads about cv^2 high.
+    :param groups: label to the ring indices it pools; None for one group per ring.
+    :param n_blocks: jackknife blocks of consecutive trains, at most one per train.
+    :returns: ``beta``, ``sigma``, ``kbar`` and ``n_frames`` over ``group``.
     :raises ValueError: ``weighted`` without a ``shape`` variable in ``ds``.
     """
     expected = _expected(ds, weighted)
@@ -153,17 +138,13 @@ def contrast(
 
 
 def nb_checks(ds: xr.Dataset, beta=None) -> xr.Dataset:
-    """The negative-binomial shape per ring, pooled over the frames in ``ds``.
+    """Per-ring negative-binomial ratios ``r2``, ``r3``, Poisson sigmas and ``max_k``.
 
-    The ratios 2 P0 P2 / P1^2 = 1 + beta and 3 P1 P3 / (2 P2^2) = (1 + 2 beta) /
-    (1 + beta) hold for one k̄. Pooling frames and pixels with different k̄ lifts
-    them, so on many frames they test the shape, not the contrast. Hot pixels
-    inflate S2 and with it beta, so the low orders read below.
+    At one k̄, r2 = 1 + beta and r3 = (1 + 2 beta) / (1 + beta). Pooling different k̄
+    raises both, so they test the shape alone. Hot pixels inflate beta through S2, so
+    the ratios read below expectation.
 
-    :param beta: per-ring contrast for the expectations, or None to report the
-        ratios alone.
-    :returns: a Dataset over ring: ``r2`` and its Poisson sigma, ``r3`` and its
-        sigma, ``max_k``, and with ``beta`` their expectations and ``r3_z``.
+    :param beta: per-ring contrast for ``r2_expected``, ``r3_expected`` and ``r3_z``.
     """
     h = ds.hist.sum("frame").values.astype(np.float64)
     p0, p1, p2, p3 = h[:, 0], h[:, 1], h[:, 2], h[:, 3]

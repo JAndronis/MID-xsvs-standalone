@@ -1,13 +1,9 @@
 #!/usr/bin/env python
 """Validate an xsvs extraction against the stored p010400 photon-statistics file.
 
-Extracts N evenly spaced trains of one run (or all with --all) using the stored file's
-ring labels, then matches rows by (trainId, pulseId, cellId) among the OK frames and
-reports, per array, how many rows differ. It also builds the rings from the geometry,
-the distance, the energy and the Fit2D beam centre, and reports how many pixel labels
-differ from the stored ones. Prints the weighted contrast per plain XPCS group.
-
-Not unit-tested; the check is running it. It does not import ``analysis``.
+Extracts N evenly spaced trains (or --all) with the stored ring labels and counts the
+OK rows that differ per array, and the pixel labels that differ when the rings come
+from the geometry. Prints the weighted contrast per XPCS group.
 
     python scripts/validate_against_p010400.py --run 423 --n-trains 20 \\
         --workers 36 --out-dir /gpfs/.../scratch/xsvs_check
@@ -35,7 +31,7 @@ PIXEL_MASK = BASE / "masks/mask_2026-09-08_AGIPD_SAXS.npy"
 EXCLUDE_NM = ((0.57, 0.65), (0.68, 0.74))
 SDD_M, ENERGY_KEV = 7.531, 9.04
 FIT2D_CENTRE_PX = (607.4598195630211, 672.076693118667)
-#: Plain XPCS ROIs: label (inverse Angstrom) -> ring indices.
+#: Plain XPCS ROIs, label [1/Angstrom] to ring indices.
 GROUPS = {
     0.02875: [0, 1, 2, 3, 4],
     0.04: [5, 6, 7, 8],
