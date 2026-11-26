@@ -1,0 +1,57 @@
+# Mutants for the static mask.
+
+[[mutant]]
+name = "masks_seams_left_out"
+file = "src/xsvs/masks.py"
+old = "bad |= np.broadcast_to(agipd_asic_seams(), SHAPE).reshape(-1)"
+new = "pass"
+tests = ["tests/test_masks.py"]
+
+[[mutant]]
+name = "masks_seams_off_by_default"
+file = "src/xsvs/masks.py"
+old = "asic_seams: bool = True"
+new = "asic_seams: bool = False"
+tests = ["tests/test_masks.py"]
+
+[[mutant]]
+name = "masks_only_one_excludes"
+file = "src/xsvs/masks.py"
+old = "bad |= array.reshape(-1) != 0"
+new = "bad |= array.reshape(-1) == 1"
+tests = ["tests/test_masks.py"]
+
+[[mutant]]
+name = "masks_pixel_mask_replaces_the_seams"
+file = "src/xsvs/masks.py"
+old = "bad |= array.reshape(-1) != 0"
+new = "bad = array.reshape(-1) != 0"
+tests = ["tests/test_masks.py"]
+
+[[mutant]]
+name = "masks_any_shape_of_the_right_size"
+file = "src/xsvs/masks.py"
+old = "if array.shape not in _MASK_SHAPES:"
+new = "if array.size != NPIX:"
+tests = ["tests/test_masks.py"]
+
+[[mutant]]
+name = "masks_no_shape_check"
+file = "src/xsvs/masks.py"
+old = "if array.shape not in _MASK_SHAPES:"
+new = "if False:"
+tests = ["tests/test_masks.py"]
+
+[[mutant]]
+name = "masks_result_writeable"
+file = "src/xsvs/masks.py"
+old = "bad.flags.writeable = False"
+new = "pass"
+tests = ["tests/test_masks.py"]
+
+[[mutant]]
+name = "masks_path_not_loaded"
+file = "src/xsvs/masks.py"
+old = "np.load(pixel_mask) if isinstance(pixel_mask, str | Path) else pixel_mask"
+new = "pixel_mask"
+tests = ["tests/test_masks.py"]

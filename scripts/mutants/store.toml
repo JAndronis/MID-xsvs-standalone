@@ -1,0 +1,92 @@
+# Mutants for reading an extraction file back.
+
+[[mutant]]
+name = "store_failed_frames_are_kept"
+file = "src/xsvs/store.py"
+old = "keep = frames[\"status\"][:] == FrameStatus.OK"
+new = "keep = frames[\"status\"][:] >= 0"
+tests = ["tests/test_store.py"]
+
+[[mutant]]
+name = "store_train_filter_is_ignored"
+file = "src/xsvs/store.py"
+old = "if trains is not None:"
+new = "if False:"
+tests = ["tests/test_store.py"]
+
+[[mutant]]
+name = "store_train_filter_is_a_union"
+file = "src/xsvs/store.py"
+old = "keep &= np.isin("
+new = "keep |= np.isin("
+tests = ["tests/test_store.py"]
+
+[[mutant]]
+name = "store_last_row_is_dropped"
+file = "src/xsvs/store.py"
+old = "dataset[lo : int(index[-1]) + 1][index - lo]"
+new = "dataset[lo : int(index[-1])][index - lo]"
+tests = ["tests/test_store.py"]
+
+[[mutant]]
+name = "store_empty_selection_is_not_handled"
+file = "src/xsvs/store.py"
+old = "if index.size == 0:"
+new = "if False:"
+tests = ["tests/test_store.py"]
+
+[[mutant]]
+name = "store_shape_swaps_counts_and_valid_frames"
+file = "src/xsvs/store.py"
+old = "f[\"pixels/counts\"][:],\n            f[\"pixels/valid_frames\"][:],"
+new = "f[\"pixels/valid_frames\"][:],\n            f[\"pixels/counts\"][:],"
+tests = ["tests/test_store.py"]
+
+[[mutant]]
+name = "store_shape_uses_no_labels"
+file = "src/xsvs/store.py"
+old = "f[\"rings/labels\"][:],\n            len(edges),"
+new = "np.zeros(f[\"rings/labels\"].shape, np.int16),\n            len(edges),"
+tests = ["tests/test_store.py"]
+
+[[mutant]]
+name = "store_k_max_is_dropped"
+file = "src/xsvs/store.py"
+old = "k_max=int(f[\"rings\"].attrs[\"k_max\"]),"
+new = "k_max=0,"
+tests = ["tests/test_store.py"]
+
+[[mutant]]
+name = "store_run_attribute_is_zero"
+file = "src/xsvs/store.py"
+old = "run=int(f.attrs[\"run\"]),"
+new = "run=0,"
+tests = ["tests/test_store.py"]
+
+[[mutant]]
+name = "store_proposal_attribute_is_empty"
+file = "src/xsvs/store.py"
+old = "proposal=f.attrs[\"proposal\"],"
+new = "proposal=\"\","
+tests = ["tests/test_store.py"]
+
+[[mutant]]
+name = "store_labels_hash_is_empty"
+file = "src/xsvs/store.py"
+old = "labels_sha256=f[\"rings\"].attrs[\"labels_sha256\"],"
+new = "labels_sha256=\"\","
+tests = ["tests/test_store.py"]
+
+[[mutant]]
+name = "store_file_attribute_is_missing"
+file = "src/xsvs/store.py"
+old = "file=str(path),"
+new = "file=\"\","
+tests = ["tests/test_store.py"]
+
+[[mutant]]
+name = "store_edges_come_from_the_wrong_ring_side"
+file = "src/xsvs/store.py"
+old = "edges = f[\"rings/edges_nm\"][:]"
+new = "edges = f[\"rings/edges_nm\"][:][:, ::-1]"
+tests = ["tests/test_store.py"]

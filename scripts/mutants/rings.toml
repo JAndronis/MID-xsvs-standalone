@@ -1,0 +1,239 @@
+# Mutants for q_map, tile and Rings.
+
+[[mutant]]
+name = "rings_q_uses_sin_two_theta"
+file = "src/xsvs/rings.py"
+old = "np.sin(two_theta / 2)"
+new = "np.sin(two_theta)"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_q_with_2pi_not_4pi"
+file = "src/xsvs/rings.py"
+old = "return 4 * np.pi / wavelength_nm"
+new = "return 2 * np.pi / wavelength_nm"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_q_ignores_beam_x"
+file = "src/xsvs/rings.py"
+old = "dx = x - bx"
+new = "dx = x"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_q_ignores_beam_y"
+file = "src/xsvs/rings.py"
+old = "dy = y - by"
+new = "dy = y"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_q_swaps_beam_x_and_y"
+file = "src/xsvs/rings.py"
+old = "bx, by = beam_xy_m"
+new = "by, bx = beam_xy_m"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_q_ignores_pixel_depth"
+file = "src/xsvs/rings.py"
+old = "np.arctan2(np.hypot(dx, dy), sdd_m + z)"
+new = "np.arctan2(np.hypot(dx, dy), sdd_m)"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_q_accepts_zero_distance"
+file = "src/xsvs/rings.py"
+old = "if not sdd_m > 0:"
+new = "if not sdd_m >= 0:"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_q_accepts_zero_energy"
+file = "src/xsvs/rings.py"
+old = "if not energy_kev > 0:"
+new = "if not energy_kev >= 0:"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_q_accepts_negative_distance"
+file = "src/xsvs/rings.py"
+old = "if not sdd_m > 0:"
+new = "if sdd_m == 0:"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_q_accepts_negative_energy"
+file = "src/xsvs/rings.py"
+old = "if not energy_kev > 0:"
+new = "if energy_kev == 0:"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_tile_has_no_floor_of_one_ring"
+file = "src/xsvs/rings.py"
+old = "n = max(round((hi - lo) / width_nm), 1)"
+new = "n = round((hi - lo) / width_nm)"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_tile_truncates_the_ring_count"
+file = "src/xsvs/rings.py"
+old = "n = max(round((hi - lo) / width_nm), 1)"
+new = "n = max(int((hi - lo) / width_nm), 1)"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_tile_unequal_rings"
+file = "src/xsvs/rings.py"
+old = "bounds = np.linspace(lo, hi, n + 1)"
+new = "bounds = np.linspace(lo, hi, n + 1) ** 1.1"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_label_lo_exclusive"
+file = "src/xsvs/rings.py"
+old = "labels[(q >= lo) & (q < hi)] = r"
+new = "labels[(q > lo) & (q < hi)] = r"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_label_hi_inclusive"
+file = "src/xsvs/rings.py"
+old = "labels[(q >= lo) & (q < hi)] = r"
+new = "labels[(q >= lo) & (q <= hi)] = r"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_hash_of_the_edges"
+file = "src/xsvs/rings.py"
+old = "return _sha256(self.labels, \"<i2\")"
+new = "return _sha256(self.edges_nm, \"<i2\")"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_overlap_with_window_ignores_the_upper_side"
+file = "src/xsvs/rings.py"
+old = "if lo < w_hi and hi > w_lo:"
+new = "if hi > w_lo:"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_overlap_with_window_ignores_the_lower_side"
+file = "src/xsvs/rings.py"
+old = "if lo < w_hi and hi > w_lo:"
+new = "if lo < w_hi:"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_touching_a_window_overlaps"
+file = "src/xsvs/rings.py"
+old = "if lo < w_hi and hi > w_lo:"
+new = "if lo <= w_hi and hi >= w_lo:"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_unordered_edges_allowed"
+file = "src/xsvs/rings.py"
+old = "if r and lo < edges[r - 1, 0]:"
+new = "if False:"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_overlapping_rings_allowed"
+file = "src/xsvs/rings.py"
+old = "if r and lo < edges[r - 1, 1]:"
+new = "if False:"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_degenerate_ring_allowed"
+file = "src/xsvs/rings.py"
+old = "if not lo < hi:"
+new = "if lo > hi:"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_degenerate_window_allowed"
+file = "src/xsvs/rings.py"
+old = "if not w_lo < w_hi:"
+new = "if w_lo > w_hi:"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_empty_ring_allowed"
+file = "src/xsvs/rings.py"
+old = "for r in np.flatnonzero(counts[: len(edges)] == 0):"
+new = "for r in []:"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_no_rings_allowed"
+file = "src/xsvs/rings.py"
+old = "if not len(edges):"
+new = "if False:"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_q_of_the_wrong_size_allowed"
+file = "src/xsvs/rings.py"
+old = "if q.size != NPIX:"
+new = "if False:"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_recipe_records_the_distance_as_the_energy"
+file = "src/xsvs/rings.py"
+old = "\"energy_kev\": float(energy_kev),"
+new = "\"energy_kev\": float(sdd_m),"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_recipe_hashes_the_wrong_q"
+file = "src/xsvs/rings.py"
+old = "\"q_sha256\": _sha256(q, \"<f8\"),"
+new = "\"q_sha256\": _sha256(q + 1, \"<f8\"),"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_recipe_swaps_the_beam"
+file = "src/xsvs/rings.py"
+old = "\"beam_xy_m\": [float(beam_xy_m[0]), float(beam_xy_m[1])],"
+new = "\"beam_xy_m\": [float(beam_xy_m[1]), float(beam_xy_m[0])],"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_fit2d_swaps_x_and_y"
+file = "src/xsvs/rings.py"
+old = "return min_x + centre_x_px * pitch, min_y + centre_y_px * pitch"
+new = "return min_y + centre_y_px * pitch, min_x + centre_x_px * pitch"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_fit2d_origin_is_the_geometry_origin"
+file = "src/xsvs/rings.py"
+old = "min_y, min_x = (float(v) for v in corners[..., 1:].reshape(-1, 2).min(axis=0))"
+new = "min_y, min_x = 0.0, 0.0"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_fit2d_origin_is_the_shifted_corner_array"
+file = "src/xsvs/rings.py"
+old = "geometry.to_distortion_array(allow_negative_xy=True)"
+new = "geometry.to_distortion_array(allow_negative_xy=False)"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_fit2d_pitch_is_off_by_one_percent"
+file = "src/xsvs/rings.py"
+old = "pitch = float(geometry.pixel_size)"
+new = "pitch = float(geometry.pixel_size) * 1.01"
+tests = ["tests/test_rings.py"]
+
+[[mutant]]
+name = "rings_fit2d_centre_is_the_origin_of_the_pixel_grid"
+file = "src/xsvs/rings.py"
+old = "return min_x + centre_x_px * pitch, min_y + centre_y_px * pitch"
+new = "return min_x + (centre_x_px + 0.5) * pitch, min_y + (centre_y_px + 0.5) * pitch"
+tests = ["tests/test_rings.py"]

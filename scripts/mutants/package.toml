@@ -1,0 +1,36 @@
+# Mutants for the package surface and constants.
+
+[[mutant]]
+name = "package_nb_checks_not_exported"
+file = "src/xsvs/__init__.py"
+old = "    \"nb_checks\",\n"
+new = ""
+tests = ["tests/test_package.py"]
+
+[[mutant]]
+name = "package_shape_axes_swapped"
+file = "src/xsvs/agipd.py"
+old = "SHAPE = (16, 512, 128)"
+new = "SHAPE = (16, 128, 512)"
+tests = ["tests/test_package.py"]
+
+[[mutant]]
+name = "package_npix_of_one_module"
+file = "src/xsvs/agipd.py"
+old = "NPIX = int(np.prod(SHAPE))"
+new = "NPIX = int(np.prod(SHAPE[1:]))"
+tests = ["tests/test_package.py"]
+
+[[mutant]]
+name = "package_extract_not_exported"
+file = "src/xsvs/__init__.py"
+old = "    \"extract\",\n"
+new = ""
+tests = ["tests/test_package.py"]
+
+[[mutant]]
+name = "package_read_not_exported"
+file = "src/xsvs/__init__.py"
+old = "    \"read\",\n"
+new = ""
+tests = ["tests/test_package.py"]

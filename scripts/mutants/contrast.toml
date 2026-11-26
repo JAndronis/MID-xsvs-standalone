@@ -1,0 +1,183 @@
+# Mutants for the shape factor, the contrast and the shape checks.
+
+[[mutant]]
+name = "contrast_shape_factor_keeps_the_poisson_term"
+file = "src/xsvs/contrast.py"
+old = "weights=(c * c - c) / v"
+new = "weights=(c * c) / v"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "contrast_shape_factor_unweighted_by_frames"
+file = "src/xsvs/contrast.py"
+old = "frames = np.bincount(lab, weights=v, minlength=n_rings)"
+new = "frames = np.bincount(lab, minlength=n_rings)"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "contrast_shape_factor_uses_unseen_pixels"
+file = "src/xsvs/contrast.py"
+old = "use = (labels >= 0) & (valid > 0)"
+new = "use = (labels >= 0) & (valid >= 0)"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "contrast_shape_factor_uses_pixels_outside_rings"
+file = "src/xsvs/contrast.py"
+old = "use = (labels >= 0) & (valid > 0)"
+new = "use = valid > 0"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "contrast_shape_factor_shapes_unchecked"
+file = "src/xsvs/contrast.py"
+old = "if array.shape != labels.shape:"
+new = "if False:"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "contrast_expected_drops_the_s1_term"
+file = "src/xsvs/contrast.py"
+old = "(s1 * s1 - s1) * shape / n"
+new = "(s1 * s1) * shape / n"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "contrast_expected_for_empty_frames_is_not_zero"
+file = "src/xsvs/contrast.py"
+old = "np.where(n > 0, (s1 * s1 - s1) * shape / n, 0.0)"
+new = "(s1 * s1 - s1) * shape / n"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "contrast_weighted_without_shape_allowed"
+file = "src/xsvs/contrast.py"
+old = "if \"shape\" not in ds:"
+new = "if False:"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "contrast_unweighted_uses_the_shape"
+file = "src/xsvs/contrast.py"
+old = "    shape = 1.0\n    if weighted:"
+new = "    shape = 1.0\n    if True:"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "contrast_pooled_expectation_is_a_mean"
+file = "src/xsvs/contrast.py"
+old = "num, den = pooled(ds.s2.values), pooled(expected)"
+new = "num, den = pooled(ds.s2.values), pooled(expected) / 2"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "contrast_kbar_over_the_wrong_pixels"
+file = "src/xsvs/contrast.py"
+old = "kbar = k1.sum(axis=0) / nv.sum(axis=0)"
+new = "kbar = k1.sum(axis=0) / nv.mean(axis=0)"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "contrast_beta_without_the_minus_one"
+file = "src/xsvs/contrast.py"
+old = "lambda s2_sum, expected_sum: s2_sum / expected_sum - 1.0"
+new = "lambda s2_sum, expected_sum: s2_sum / expected_sum"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "contrast_jackknife_factor"
+file = "src/xsvs/contrast.py"
+old = "(count - 1) / count * np.nansum"
+new = "1 / count * np.nansum"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "contrast_jackknife_blocks_interleaved"
+file = "src/xsvs/contrast.py"
+old = "block_id = train_block[np.searchsorted(uniq, trains)]"
+new = "block_id = np.searchsorted(uniq, trains) % len(blocks)"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "contrast_more_blocks_than_trains"
+file = "src/xsvs/contrast.py"
+old = "min(n_blocks, max(uniq.size, 1))"
+new = "n_blocks"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "contrast_default_blocks"
+file = "src/xsvs/contrast.py"
+old = "N_BLOCKS = 50"
+new = "N_BLOCKS = 5"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "contrast_weighted_attr_always_false"
+file = "src/xsvs/contrast.py"
+old = "attrs={\"weighted\": weighted,"
+new = "attrs={\"weighted\": False,"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "contrast_n_frames_counts_trains"
+file = "src/xsvs/contrast.py"
+old = "np.full(len(labels), trains.size)"
+new = "np.full(len(labels), uniq.size)"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "nb_r2_without_the_factor_two"
+file = "src/xsvs/contrast.py"
+old = "r2 = 2 * p0 * p2 / p1**2"
+new = "r2 = p0 * p2 / p1**2"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "nb_r3_without_the_two_in_the_denominator"
+file = "src/xsvs/contrast.py"
+old = "r3 = 3 * p1 * p3 / (2 * p2**2)"
+new = "r3 = 3 * p1 * p3 / (p2**2)"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "nb_r2_sigma_poisson_weight_of_p1"
+file = "src/xsvs/contrast.py"
+old = "r2_sigma = r2 * np.sqrt(4 / p1 + 1 / p2)"
+new = "r2_sigma = r2 * np.sqrt(2 / p1 + 1 / p2)"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "nb_r3_sigma_poisson_weight_of_p2"
+file = "src/xsvs/contrast.py"
+old = "r3_sigma = r3 * np.sqrt(1 / p1 + 1 / p3 + 4 / p2)"
+new = "r3_sigma = r3 * np.sqrt(1 / p1 + 1 / p3 + 2 / p2)"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "nb_r3_expectation_inverted"
+file = "src/xsvs/contrast.py"
+old = "r3_expected = (1 + 2 * b) / (1 + b)"
+new = "r3_expected = (1 + b) / (1 + 2 * b)"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "nb_r2_expectation_is_beta"
+file = "src/xsvs/contrast.py"
+old = "out[\"r2_expected\"] = (\"ring\", 1 + b)"
+new = "out[\"r2_expected\"] = (\"ring\", b)"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "nb_r3_z_not_in_sigmas"
+file = "src/xsvs/contrast.py"
+old = "(r3 - r3_expected) / r3_sigma"
+new = "(r3 - r3_expected)"
+tests = ["tests/test_contrast.py"]
+
+[[mutant]]
+name = "nb_max_k_is_the_minimum"
+file = "src/xsvs/contrast.py"
+old = "ds.max_k.max(\"frame\").values"
+new = "ds.max_k.min(\"frame\").values"
+tests = ["tests/test_contrast.py"]

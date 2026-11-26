@@ -1,0 +1,22 @@
+# Mutants for the physical core count.
+
+[[mutant]]
+name = "cpu_counts_logical_cpus"
+file = "src/xsvs/cpu.py"
+old = "groups.add(siblings.strip())"
+new = "groups.add(str(cpu))"
+tests = ["tests/test_cpu.py"]
+
+[[mutant]]
+name = "cpu_ignores_the_affinity_mask"
+file = "src/xsvs/cpu.py"
+old = "for cpu in os.sched_getaffinity(0):"
+new = "for cpu in range(6):"
+tests = ["tests/test_cpu.py"]
+
+[[mutant]]
+name = "cpu_counts_an_unreadable_cpu_as_a_core"
+file = "src/xsvs/cpu.py"
+old = "except OSError:\n            return None"
+new = "except OSError:\n            groups.add(\"?\")"
+tests = ["tests/test_cpu.py"]

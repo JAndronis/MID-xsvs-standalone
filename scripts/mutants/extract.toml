@@ -1,0 +1,302 @@
+# Mutants for extraction.
+
+[[mutant]]
+name = "extract_mismatched_train_is_still_counted"
+file = "src/xsvs/extract.py"
+old = "FrameStatus.LABEL_MISMATCH\n            continue"
+new = "FrameStatus.LABEL_MISMATCH"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_row_labels_are_not_checked"
+file = "src/xsvs/extract.py"
+old = "or not np.all(read.row_train_ids == train_id)"
+new = "or False"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_data_frame_count_is_not_checked"
+file = "src/xsvs/extract.py"
+old = "read.data.shape[0] != expected"
+new = "False"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_mask_frame_count_is_not_checked"
+file = "src/xsvs/extract.py"
+old = "or read.mask.shape[0] != expected"
+new = "or False"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_pulse_id_count_is_not_checked"
+file = "src/xsvs/extract.py"
+old = "or read.pulse_ids.size != expected"
+new = "or False"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_cell_id_count_is_not_checked"
+file = "src/xsvs/extract.py"
+old = "or read.cell_ids.size != expected"
+new = "or False"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_mismatched_train_contributes_mask_bits"
+file = "src/xsvs/extract.py"
+old = "        read = job.reader.read(train_id)\n"
+new = "        read = job.reader.read(train_id)\n        res.bits_present |= int(np.bitwise_or.reduce(read.mask, axis=None))\n"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_bits_present_is_not_recorded"
+file = "src/xsvs/extract.py"
+old = "res.bits_present |= int(np.bitwise_or.reduce(read.mask, axis=None))"
+new = "res.bits_present = 0"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_negative_count_is_not_checked"
+file = "src/xsvs/extract.py"
+old = "if counts.min() < 0:"
+new = "if False:"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_zero_count_counts_as_negative"
+file = "src/xsvs/extract.py"
+old = "if counts.min() < 0:"
+new = "if counts.min() <= 0:"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_failed_frame_is_still_counted"
+file = "src/xsvs/extract.py"
+old = "FrameStatus.DATA_CHECK_FAILED\n                continue"
+new = "FrameStatus.DATA_CHECK_FAILED"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_mask_bits_are_ignored"
+file = "src/xsvs/extract.py"
+old = "((read.mask[frame] & bits) != 0)"
+new = "(read.mask[frame] != 0)"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_static_mask_is_ignored"
+file = "src/xsvs/extract.py"
+old = " | job.static_bad"
+new = ""
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_valid_frames_ignore_bad_pixels"
+file = "src/xsvs/extract.py"
+old = "bad_sum += bad"
+new = "bad_sum += 0"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_valid_frames_count_no_frame"
+file = "src/xsvs/extract.py"
+old = "            n_ok += 1\n"
+new = "            n_ok += 0\n"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_pixel_partials_are_reversed"
+file = "src/xsvs/extract.py"
+old = "res.counts = counts_sum[ring_idx].astype(np.uint32)"
+new = "res.counts = counts_sum[ring_idx[::-1]].astype(np.uint32)"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_rows_are_placed_by_block_index"
+file = "src/xsvs/extract.py"
+old = "lo = int(offsets[res.index * trains_per_block])"
+new = "lo = int(offsets[res.index])"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_float_data_is_accepted"
+file = "src/xsvs/extract.py"
+old = "if dtype.kind not in \"iu\":"
+new = "if False:"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_k_max_below_three_is_accepted"
+file = "src/xsvs/extract.py"
+old = "if k_max < 3:"
+new = "if k_max < 2:"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_static_mask_dtype_is_not_checked"
+file = "src/xsvs/extract.py"
+old = "static_bad.dtype != bool or "
+new = ""
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_static_mask_shape_is_not_checked"
+file = "src/xsvs/extract.py"
+old = " or static_bad.shape != (NPIX,)"
+new = ""
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_existing_output_is_overwritten"
+file = "src/xsvs/extract.py"
+old = "if out.exists() and not overwrite:"
+new = "if False:"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_empty_plan_is_accepted"
+file = "src/xsvs/extract.py"
+old = "if plan.train_ids.size == 0:"
+new = "if False:"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_temporary_file_is_left_behind"
+file = "src/xsvs/extract.py"
+old = "tmp.unlink(missing_ok=True)"
+new = "pass"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_output_is_never_renamed_into_place"
+file = "src/xsvs/extract.py"
+old = "os.replace(tmp, out)"
+new = "pass"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_worker_errors_are_swallowed"
+file = "src/xsvs/extract.py"
+old = "                    res = future.result()\n"
+new = "                    try:\n                        res = future.result()\n                    except Exception:\n                        continue\n"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_threads_are_not_pinned"
+file = "src/xsvs/extract.py"
+old = "    pin_threads()\n"
+new = ""
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_workers_follow_logical_cpus"
+file = "src/xsvs/extract.py"
+old = "n_workers or physical_cores() or os.cpu_count() or 1"
+new = "n_workers or os.cpu_count() or 1"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_workers_are_not_capped_by_blocks"
+file = "src/xsvs/extract.py"
+old = "n_workers = min(n_workers or physical_cores() or os.cpu_count() or 1, len(blocks))"
+new = "n_workers = n_workers or physical_cores() or os.cpu_count() or 1"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_chunks_are_one_row"
+file = "src/xsvs/extract.py"
+old = "chunk = max(1, min(int(plan.n_frames.max()), n_frames))"
+new = "chunk = 1"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_compression_level_is_nine"
+file = "src/xsvs/extract.py"
+old = "opts = dict(compression=\"gzip\", compression_opts=1)"
+new = "opts = dict(compression=\"gzip\", compression_opts=9)"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_requested_trains_count_the_planned_ones"
+file = "src/xsvs/extract.py"
+old = "f.attrs[\"n_trains_requested\"] = plan.n_requested"
+new = "f.attrs[\"n_trains_requested\"] = int(plan.train_ids.size)"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_valid_frames_hold_the_counts"
+file = "src/xsvs/extract.py"
+old = "full[ring_idx] = valid"
+new = "full[ring_idx] = counts"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_provenance_is_dropped"
+file = "src/xsvs/extract.py"
+old = "json.dumps(provenance or {})"
+new = "json.dumps({})"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_mask_bits_attribute_is_the_default"
+file = "src/xsvs/extract.py"
+old = "f.attrs[\"mask_bits\"] = int(mask_bits)"
+new = "f.attrs[\"mask_bits\"] = 0xFFFFFFFF"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_labels_hash_is_not_the_labels"
+file = "src/xsvs/extract.py"
+old = "group.attrs[\"labels_sha256\"] = rings.labels_sha256"
+new = "group.attrs[\"labels_sha256\"] = \"0\""
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_exclusion_windows_are_not_stored"
+file = "src/xsvs/extract.py"
+old = "data=np.array(rings.exclude_nm, np.float64).reshape(-1, 2)"
+new = "data=np.zeros((0, 2))"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_static_mask_is_stored_inverted"
+file = "src/xsvs/extract.py"
+old = "f.create_dataset(\n        \"static_bad\", data=static_bad,"
+new = "f.create_dataset(\n        \"static_bad\", data=~static_bad,"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_status_counts_are_all_ok"
+file = "src/xsvs/extract.py"
+old = "{s.name: int((status == s).sum()) for s in FrameStatus}"
+new = "{s.name: int((status == 0).sum()) for s in FrameStatus}"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_pixels_outside_the_rings_are_filled"
+file = "src/xsvs/extract.py"
+old = "    full = np.zeros(NPIX, np.uint64)\n"
+new = "    full = np.ones(NPIX, np.uint64)\n"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_wrapper_drops_the_detector_name"
+file = "src/xsvs/extract.py"
+old = "ProcReader(proposal, run, detector_name)"
+new = "ProcReader(proposal, run, None)"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_wrapper_drops_overwrite"
+file = "src/xsvs/extract.py"
+old = "        overwrite=overwrite,\n        provenance=provenance,\n    )\n"
+new = "        overwrite=False,\n        provenance=provenance,\n    )\n"
+tests = ["tests/test_extract.py"]
+
+[[mutant]]
+name = "extract_counts_include_flagged_frames"
+file = "src/xsvs/extract.py"
+old = "counts_sum += np.where(bad, 0, counts)"
+new = "counts_sum += counts"
+tests = ["tests/test_extract.py"]

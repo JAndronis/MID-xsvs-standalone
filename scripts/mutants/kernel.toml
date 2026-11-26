@@ -1,0 +1,57 @@
+# Mutants for the histogram kernel.
+
+[[mutant]]
+name = "kernel_s2_is_sum_k_squared"
+file = "src/xsvs/kernel.py"
+old = "weights=val * (val - 1)"
+new = "weights=val * val"
+tests = ["tests/test_kernel.py"]
+
+[[mutant]]
+name = "kernel_overflow_bin_at_k_max"
+file = "src/xsvs/kernel.py"
+old = "np.minimum(val, k_max + 1)"
+new = "np.minimum(val, k_max)"
+tests = ["tests/test_kernel.py"]
+
+[[mutant]]
+name = "kernel_max_k_is_min"
+file = "src/xsvs/kernel.py"
+old = "np.maximum.at(max_k, lab, val)"
+new = "np.minimum.at(max_k, lab, val)"
+tests = ["tests/test_kernel.py"]
+
+[[mutant]]
+name = "kernel_bad_pixels_stay_valid"
+file = "src/xsvs/kernel.py"
+old = "n_valid = ring_n - np.bincount(labels[gone].astype(np.intp), minlength=n_rings)"
+new = "n_valid = ring_n"
+tests = ["tests/test_kernel.py"]
+
+[[mutant]]
+name = "kernel_zero_bin_ignores_the_overflow_bin"
+file = "src/xsvs/kernel.py"
+old = "hist[:, 0] = n_valid - hist[:, 1:].sum(axis=1)"
+new = "hist[:, 0] = n_valid - hist[:, 1:-1].sum(axis=1)"
+tests = ["tests/test_kernel.py"]
+
+[[mutant]]
+name = "kernel_bad_pixels_leave_the_sums_not"
+file = "src/xsvs/kernel.py"
+old = "keep = nz[in_ring[nz] & ~bad[nz]]"
+new = "keep = nz[in_ring[nz]]"
+tests = ["tests/test_kernel.py"]
+
+[[mutant]]
+name = "kernel_ring_counts_sized_by_highest_label"
+file = "src/xsvs/kernel.py"
+old = "ring_n = np.bincount(labels[in_ring], minlength=n_rings)"
+new = "ring_n = np.bincount(labels[in_ring])"
+tests = ["tests/test_kernel.py"]
+
+[[mutant]]
+name = "kernel_ring_counts_accepts_a_label_beyond_the_rings"
+file = "src/xsvs/kernel.py"
+old = "if ring_n.size > n_rings:"
+new = "if False:"
+tests = ["tests/test_kernel.py"]

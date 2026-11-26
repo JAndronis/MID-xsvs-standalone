@@ -1,0 +1,106 @@
+# Mutants for the EXtra-data boundary.
+
+[[mutant]]
+name = "proc_module_axis_is_not_moved"
+file = "src/xsvs/proc.py"
+old = "np.moveaxis(array, 0, 1)"
+new = "array"
+tests = ["tests/test_proc.py"]
+
+[[mutant]]
+name = "proc_accepts_trains_with_one_module"
+file = "src/xsvs/proc.py"
+old = "MIN_MODULES = 16"
+new = "MIN_MODULES = 1"
+tests = ["tests/test_proc.py"]
+
+[[mutant]]
+name = "proc_plan_ignores_the_selection"
+file = "src/xsvs/proc.py"
+old = "keep = np.isin(ids, requested)"
+new = "keep = np.ones(ids.size, bool)"
+tests = ["tests/test_proc.py"]
+
+[[mutant]]
+name = "proc_plan_counts_only_the_planned_trains_as_requested"
+file = "src/xsvs/proc.py"
+old = "n_requested=int(requested.size),"
+new = "n_requested=int(ids[keep].size),"
+tests = ["tests/test_proc.py"]
+
+[[mutant]]
+name = "proc_plan_does_not_deduplicate_the_request"
+file = "src/xsvs/proc.py"
+old = "requested = np.unique(\n            np.asarray(dc.train_ids if trains is None else trains, dtype=np.int64)\n        )"
+new = "requested = np.asarray(dc.train_ids if trains is None else trains, dtype=np.int64)"
+tests = ["tests/test_proc.py"]
+
+[[mutant]]
+name = "proc_train_rows_are_the_index_coordinates"
+file = "src/xsvs/proc.py"
+old = "row_train_ids=selected[\"image.trainId\"].ndarray(decompress_threads=1),"
+new = "row_train_ids=np.tile(key.train_id_coordinates(), (16, 1)),"
+tests = ["tests/test_proc.py"]
+
+[[mutant]]
+name = "proc_pulse_ids_are_the_cell_ids"
+file = "src/xsvs/proc.py"
+old = "pulse_ids=key.pulse_id_coordinates(),"
+new = "pulse_ids=key.cell_id_coordinates(),"
+tests = ["tests/test_proc.py"]
+
+[[mutant]]
+name = "proc_cell_ids_are_the_pulse_ids"
+file = "src/xsvs/proc.py"
+old = "cell_ids=key.cell_id_coordinates(),"
+new = "cell_ids=key.pulse_id_coordinates(),"
+tests = ["tests/test_proc.py"]
+
+[[mutant]]
+name = "proc_mask_is_the_data"
+file = "src/xsvs/proc.py"
+old = "mask=_frame_major(selected[\"image.mask\"].ndarray(decompress_threads=1)),"
+new = "mask=_frame_major(selected[\"image.data\"].ndarray(decompress_threads=1)).astype(np.uint32),"
+tests = ["tests/test_proc.py"]
+
+[[mutant]]
+name = "proc_reads_the_next_train"
+file = "src/xsvs/proc.py"
+old = "by_id[[int(train_id)]]"
+new = "by_id[[int(train_id) + 1]]"
+tests = ["tests/test_proc.py"]
+
+[[mutant]]
+name = "proc_opens_raw_data"
+file = "src/xsvs/proc.py"
+old = "open_run(proposal, run, data=\"proc\")"
+new = "open_run(proposal, run, data=\"raw\")"
+tests = ["tests/test_proc.py"]
+
+[[mutant]]
+name = "proc_dtype_is_float"
+file = "src/xsvs/proc.py"
+old = "return np.dtype(det[\"image.data\"].dtype)"
+new = "return np.dtype(\"float32\")"
+tests = ["tests/test_proc.py"]
+
+[[mutant]]
+name = "proc_threads_are_not_pinned_for_extra_data"
+file = "src/xsvs/proc.py"
+old = "os.environ[\"EXTRA_NUM_THREADS\"] = \"1\""
+new = "os.environ[\"EXTRA_NUM_THREADS\"] = \"2\""
+tests = ["tests/test_proc.py"]
+
+[[mutant]]
+name = "proc_threads_are_not_pinned_for_openmp"
+file = "src/xsvs/proc.py"
+old = "os.environ[\"OMP_NUM_THREADS\"] = \"1\""
+new = "os.environ[\"OMP_NUM_THREADS\"] = \"2\""
+tests = ["tests/test_proc.py"]
+
+[[mutant]]
+name = "proc_reader_is_mutable"
+file = "src/xsvs/proc.py"
+old = "@dataclass(frozen=True)\nclass ProcReader"
+new = "@dataclass\nclass ProcReader"
+tests = ["tests/test_proc.py"]
